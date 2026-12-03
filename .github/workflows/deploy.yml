@@ -1,5 +1,5 @@
 # Deploys MSC Virtual Office to Cloudflare Workers + D1 on every push to main.
-# Needs repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# Needs repository secret: CLOUDFLARE_API_TOKEN (CLOUDFLARE_ACCOUNT_ID optional, only for tokens with several accounts)
 # Optional (admin page): OFFICE_ADMIN_USER, OFFICE_ADMIN_PASSWORD, OFFICE_ADMIN_SESSION_KEY
 name: Deploy
 
@@ -17,7 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       WRANGLER: npx --yes wrangler@4
     steps:
       - uses: actions/checkout@v4
@@ -30,11 +29,14 @@ jobs:
       - run: npm ci
 
       - name: Check Cloudflare secrets
+        env:
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in Settings > Secrets and variables > Actions"
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN in Settings > Secrets and variables > Actions"
             exit 1
           fi
+          if [ -n "$ACCOUNT" ]; then echo "CLOUDFLARE_ACCOUNT_ID=$ACCOUNT" >> "$GITHUB_ENV"; fi
 
       - name: Create or find the D1 database
         run: |
