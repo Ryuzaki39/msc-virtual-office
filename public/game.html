@@ -1,0 +1,848 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2269ff">
+<meta name="description" content="ออฟฟิศเมโทร 3D ออนไลน์ เดินสำรวจและพบเพื่อนในออฟฟิศ">
+<title>MSC Virtual Office V18</title>
+<style>
+:root { color-scheme: dark; --navy: #081726; --text: #f1f8fc; --muted: #a8c0d1; --cyan: #8ce5ef; --line: #315064; font: 16px/1.55 system-ui, "Segoe UI", Tahoma, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--text); background: var(--navy); }
+a, button, input { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button, .nav-link { color: inherit; background: #122c3e; border: 1px solid var(--line); border-radius: .65rem; padding: .55rem .85rem; min-height: 44px; text-decoration: none; cursor: pointer; }
+button:hover, .nav-link:hover { background: #21475b; }
+button:focus-visible, a:focus-visible, input:focus-visible, canvas:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; min-height: 74px; padding: .7rem clamp(1rem, 3vw, 2.5rem); border-bottom: 1px solid var(--line); }
+.account-nav { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .45rem; }
+.brand { display: flex; gap: .75rem; align-items: center; }
+.brand-mark { display: grid; place-items: center; border: 1px solid #5895a7; border-radius: .65rem; width: 40px; height: 40px; color: var(--cyan); background: #12324a; font-size: 1.15rem; font-weight: 760; }
+.brand strong, .brand small { display: block; }
+.brand small { color: var(--muted); font-size: .82rem; }
+.nav-link { color: var(--muted); font-size: .88rem; }
+.shell { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 320px); gap: 1rem; padding: 1rem clamp(1rem, 3vw, 2.5rem); max-width: 1800px; margin: auto; }
+.stage { min-width: 0; min-height: 520px; height: calc(100svh - 172px); max-height: 1050px; position: relative; isolation: isolate; overflow: hidden; background: #c9dfeb; border: 1px solid #426479; border-radius: 1rem; }
+canvas.office { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; outline-offset: -4px; }
+.avatar-labels { pointer-events: none; position: absolute; inset: 0; overflow: hidden; z-index: 1; }
+.avatar-label { position: absolute; transform: translate(-50%, -100%); max-width: 155px; padding: .1rem .38rem; color: #f0fafb; background: #18374a; border: 1px solid #94c9d2; border-radius: .35rem; font-size: .72rem; font-weight: 650; }
+.avatar-label.self { background: #145879; border-color: #c0edfa; }
+.avatar-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar-speech { position: absolute; left: calc(50% + var(--speech-offset, 0px)); bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content; min-width: 44px; max-width: min(190px, 48vw); padding: .45rem .6rem; border: 1px solid #a9d5e1; border-radius: .65rem; background: #f3fbff; color: #102b40; box-shadow: 0 4px 13px #071c4240; text-align: center; font-size: .85rem; line-height: 1.4; font-weight: 600; }
+.avatar-speech::after { content: ""; position: absolute; top: 100%; left: clamp(10px, calc(50% - var(--speech-offset, 0px)), calc(100% - 10px)); width: 10px; height: 8px; background: #f3fbff; clip-path: polygon(0 0, 100% 0, 50% 100%); transform: translateX(-50%); }
+ .quest-caption { position: absolute; bottom: 5.35rem; left: 1rem; z-index: 2; padding: .48rem .7rem; border-radius: .55rem; background: #0a263bf2; color: #d2ebf8; font-size: .85rem; pointer-events: none; }
+.quest-caption strong { display: block; color: #a7f1f1; }
+#activity-button { background: #176075; border-color: #76c9d9; }
+.room-menu { position: absolute; top: 1rem; right: 1rem; z-index: 3; }
+.room-menu summary { list-style: none; display: block; }
+.room-menu summary::-webkit-details-marker { display: none; }
+.room-list { display: grid; gap: .3rem; margin: .35rem 0 0; padding: .45rem; background: #10293b; border: 1px solid #587c91; border-radius: .7rem; box-shadow: 0 .4rem 1.25rem #07172655; }
+.room-list button { text-align: start; }
+.room-list button[aria-current="location"] { color: var(--cyan); border-color: #5fa4b2; }
+.room-dialog { width: min(36rem, calc(100% - 1.5rem)); padding: 1.25rem; border: 1px solid #4a7588; border-radius: 1rem; color: var(--text); background: #0d2638; }
+.room-dialog::backdrop { background: #04111bd4; }
+.room-dialog header { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.room-dialog h2 { margin: 0; }
+.room-dialog details { padding: .55rem 0; border-bottom: 1px solid var(--line); }
+.room-dialog summary { cursor: pointer; }
+.room-dialog a { display: inline-block; margin-top: 1rem; color: var(--cyan); }
+.room-dialog progress { width: 100%; }
+.room-dialog ul:empty { display: none; }
+.chat-scopes { display: flex; gap: .3rem; }
+.chat-scopes button { flex: 1; padding-inline: .35rem; }
+.chat-scopes [aria-pressed="true"] { background: #19516c; border-color: #83bfc9; }
+.quest-screen { inset: 0; margin: 0; border: 0; max-width: none; max-height: none; width: 100%; height: 100%; height: 100dvh; padding: clamp(1rem, 4vw, 3rem); overflow: auto; color: var(--text); background: radial-gradient(ellipse at top right, #1b4863, transparent 64%), #091b2c; }
+.quest-sheet { max-width: 52rem; margin: auto; padding-bottom: 1.5rem; }
+.quest-screen-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.quest-host { color: var(--cyan); font-weight: 700; margin: 0; }
+.quest-screen h2 { font-size: clamp(1.65rem, 4.8vw, 3.2rem); margin: .65rem 0 .85rem; line-height: 1.2; }
+.quest-content { padding: clamp(1rem, 3vw, 2rem); border: 1px solid #3b647b; border-radius: 1rem; background: #0c2437; }
+.quest-position { color: var(--cyan); margin: 0 0 .6rem; }
+.quest-question { margin: 0 0 1rem; font-size: clamp(1.15rem, 2.7vw, 1.65rem); }
+.quest-options { display: grid; gap: .55rem; }
+.quest-options button { width: 100%; text-align: start; }
+.quest-options button:disabled { cursor: default; opacity: 1; }
+.quest-options button[data-result="correct"] { background: #164638; border-color: #80deb1; }
+.quest-options button[data-result="incorrect"] { background: #4c2732; border-color: #efa2ab; }
+.quest-feedback { margin: .85rem 0 0; color: #d7eef8; }
+.quest-continue { margin-top: .9rem; background: #23647c; border-color: #84ccd9; }
+.quest-result-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+.quest-result-actions .quest-continue { margin: 0; }
+.quest-review { padding-left: 1.25rem; }
+.avatar-speech-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.room-heading, .room-actions, .transition, .error { z-index: 2; }
+.room-heading { position: absolute; top: 1rem; left: 1rem; margin: 0; border: 1px solid #648495; border-radius: .72rem; background: #0b2538ed; box-shadow: 0 3px 14px #0a22363b; }
+.room-heading summary { display: flex; align-items: center; gap: .6rem; padding: .55rem .8rem; cursor: pointer; list-style: none; }
+.room-heading summary::-webkit-details-marker { display: none; }
+.room-heading summary::after { content: ""; flex: 0 0 .38rem; height: .38rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-.13rem) rotate(45deg); }
+.room-heading[open] summary::after { transform: translateY(.12rem) rotate(225deg); }
+.room-heading[open] summary > span, .room-heading:not([open]) h1 { display: none; }
+.room-heading-content { padding: 0 .8rem .65rem; }
+.game-view { min-width: 0; }
+.welcome-slot { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; min-height: 3.5rem; margin-bottom: .55rem; }
+.room-welcome { margin: 0; padding: .5rem .75rem; border: 1px solid #a9c4d6; border-left: .25rem solid #368ba9; border-radius: .6rem; background: #fff; color: #123452; font-size: .88rem; line-height: 1.4; overflow-wrap: anywhere; }
+#greet-host { pointer-events: auto; display: block; margin-top: .31rem; min-height: 27px; padding: .12rem .42rem; font-size: .72rem; }
+.welcome-slot { grid-template-columns: minmax(0, 1fr) auto; gap: .55rem; }
+.office-shortcuts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .35rem; }
+.office-shortcuts :is(button, a) { font-size: .87rem; padding-inline: .68rem; }
+#office-meeting { display: inline-flex; align-items: center; background: #fff; border-color: #a9c4d6; color: #123452; font-weight: 700; }
+#office-meeting:hover { background: #e8f4fb; }
+#monthly-open { background: #155873; border-color: #73c6d9; color: #f2fbff; font-weight: 700; }
+#monthly-open:hover { background: #23768b; }
+#monthly-wallet-open, .monthly-points { color: #ffdb7e; font-weight: 760; }
+.monthly-dialog { width: min(52rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: clamp(1rem, 3vw, 1.65rem); }
+.monthly-dialog h2 { font-size: clamp(1.28rem, 3vw, 1.85rem); }
+.monthly-dialog h3 { margin: 0; }
+.monthly-dialog h3:focus { outline: none; }
+.monthly-summary { display: flex; gap: .65rem; align-items: center; flex-wrap: wrap; margin: .6rem 0 1rem; }
+.monthly-summary span:last-child { color: var(--muted); font-size: .875rem; }
+.monthly-tabs { display: flex; flex-wrap: wrap; gap: .45rem; border-bottom: 1px solid var(--line); padding-bottom: .7rem; }
+.monthly-tabs [aria-pressed="true"] { background: #19516c; border-color: #83c7d3; font-weight: 700; }
+#monthly-status { color: var(--cyan); margin: .75rem 0 0; }
+#monthly-status:empty, .monthly-feedback:empty { display: none; }
+#monthly-content { margin-top: 1rem; }
+.mission-hero { isolation: isolate; position: relative; overflow: hidden; padding: 1rem clamp(.8rem, 3vw, 1.45rem); border: 1px solid #618ba8; border-radius: .9rem; background: radial-gradient(ellipse at 96% 6%, #226e88, transparent 64%), linear-gradient(135deg, #142f60, #0d314b); }
+.mission-tagline { margin: 0 0 .25rem; color: #92edfa; font-size: .8rem; font-weight: 800; letter-spacing: .12em; }
+.mission-hero > h3 { font-size: clamp(1.25rem, 4vw, 2rem); }
+.mission-hero > p:not(.mission-tagline) { margin: .3rem 0 .34rem; }
+.mission-hero > progress { display: block; width: min(23rem, 100%); height: .7rem; accent-color: #72e4e1; }
+.mission-star { position: absolute; z-index: -1; top: 35%; right: .7rem; transform: translateY(-45%) rotate(-12deg); color: #b1fdff55; text-shadow: 0 0 2rem #7cf8f9; font-size: clamp(4rem, 18vw, 9rem); line-height: 1; }
+.office-rank { color: #b8ecf3; font-size: .86rem; font-weight: 750; white-space: nowrap; }
+.office-rank-ladder { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; list-style: none; padding: 0; margin: .75rem 0; }
+.office-rank-ladder li { display: grid; align-content: start; padding: .5rem; border: 1px solid #40637b; border-radius: .55rem; background: #10283e; font-size: .85rem; }
+.office-rank-ladder li[aria-current="step"] { color: #123452; background: #ecfaff; border-color: #9bdeeb; }
+.office-rank-ladder small { font-size: .79rem; }
+@media (max-width: 530px) { .office-rank-ladder { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.mission-path { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .45rem; margin: .75rem 0; }
+@media (max-width: 600px) { .mission-path { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 360px) { .mission-path { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mission-stop { display: grid; justify-items: center; gap: .05rem; padding: .38rem .2rem; font-size: .83rem; border-radius: .65rem; background: #15364e; }
+.mission-stop-icon { font-size: 1.12rem; line-height: 1.2; }
+.mission-stop small { font-size: .75rem; color: #ccdee9; }
+.mission-stop[data-state="open"] { color: #fff5d1; border-color: #f7cd75; background: #463b2d; box-shadow: inset 0 0 1rem #ffc85d25; }
+.mission-stop[data-state="passed"] { background: #12463f; border-color: #4cab9b; }
+.mission-stop[data-state="locked"] { background: #0d2334; color: #adc0d2; cursor: default; }
+.mission-stop[aria-current="step"] { outline: 2px solid #a3eef5; outline-offset: 1px; }
+.monthly-card.mission-stage { border-left: .27rem solid #69d9df; }
+.mission-stage-month { color: #a9e5ed; font-size: .9rem; font-weight: 700; }
+.mission-next { justify-self: start; margin-top: .35rem; }
+.monthly-card { display: grid; align-content: start; gap: .55rem; background: #0b2033; padding: 1rem; border: 1px solid #396079; border-radius: .75rem; }
+.monthly-card > p { margin: .05rem 0; }
+.monthly-feedback { color: #a7edec; }
+.monthly-rewards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .65rem; }
+.monthly-reward-icon { font-size: 2rem; }
+.monthly-primary { background: #1b5269; border-color: #6eafc1; }
+.monthly-primary:disabled { opacity: .75; cursor: default; background: #132d41; }
+.monthly-history { list-style: none; padding: 0; }
+.monthly-history li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .6rem; padding: .66rem 0; border-top: 1px solid var(--line); }
+.monthly-history small { color: var(--muted); }
+@media (max-width: 720px) {
+  .welcome-slot { grid-template-columns: minmax(0, 1fr); }
+  .office-shortcuts { justify-content: flex-start; }
+}
+@media (max-width: 600px) { .welcome-slot { min-height: 4.1rem; } .room-welcome { font-size: .80rem; } }
+.room-heading small { display: block; color: var(--cyan); font-size: .72rem; letter-spacing: .15em; text-transform: uppercase; }
+.room-heading h1 { margin: .04rem 0 0; font-size: clamp(1.2rem, 2.3vw, 1.75rem); line-height: 1.38; }
+.room-actions { position: absolute; right: 1rem; bottom: 1rem; display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+.room-actions button { background: #102a3ef0; box-shadow: 0 3px 12px #08172630; }
+.room-actions button:hover { background: #21475b; }
+.transition { pointer-events: none; position: absolute; inset: 0; display: grid; place-items: center; background: #081726; opacity: 0; transition: opacity .19s ease; font-weight: 700; }
+.transition.active { opacity: 1; }
+.panel { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.card { background: #0d2233; border: 1px solid var(--line); border-radius: 1rem; padding: .85rem 1rem 1rem; min-width: 0; }
+.card h2 { margin: 0 0 .5rem; font-size: 1rem; }
+.card p { margin: .35rem 0 0; color: var(--muted); font-size: .88rem; }
+.status { display: flex; gap: .55rem; align-items: center; color: var(--muted); font-size: .84rem; }
+.dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: #e5b76f; }
+.dot[data-live="true"] { background: #65e2b5; box-shadow: 0 0 9px #65e2b569; }
+.roster { margin: .8rem 0 0; padding: 0; list-style: none; max-height: 13.5rem; overflow: auto; }
+.roster li { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: .45rem; border-top: 1px solid #294358; padding: .48rem 0; font-size: .86rem; }
+.roster button { padding: .2rem .55rem; min-height: 30px; }
+#availability { font: inherit; padding: .35rem; margin-bottom: .65rem; }
+.roster-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .35rem; }
+.roster small { grid-column: 1 / -1; color: #aee8ed; font-size: .84rem; }
+#friend-status:empty { display: none; }
+.emoji-picker summary { display: inline-block; min-height: 34px; padding-block: .3rem; cursor: pointer; }
+.emoji-menu { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem; }
+.emoji-menu button { padding-inline: .48rem; min-height: 38px; }
+.roster strong { min-width: 0; overflow-wrap: anywhere; font-weight: 580; }
+.roster span { color: var(--muted); font-size: .76rem; }
+.name-form { display: flex; gap: .4rem; }
+.name-form input { min-width: 0; width: 100%; color: var(--text); background: #071b2b; border: 1px solid #446377; padding: .43rem .55rem; border-radius: .55rem; }
+.name-form button { padding-inline: .55rem; font-size: .85rem; }
+kbd { color: var(--text); font: .78rem system-ui,sans-serif; border: 1px solid #4b6b82; border-radius: .3rem; padding: .07rem .29rem; white-space: nowrap; }
+.chat { display: flex; flex-direction: column; gap: .55rem; }
+.chat h2, .chat .chat-note { margin: 0; }
+.chat .chat-note { font-size: .8rem; }
+.chat-feed { height: clamp(9rem, 28vh, 18rem); overflow: auto; overscroll-behavior: contain; border: 1px solid #2b4b60; border-radius: .62rem; background: #081b2b; padding: .5rem; }
+.chat-feed:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.chat .chat-empty { margin: .2rem; }
+.chat-message { padding: .36rem .43rem; border-radius: .4rem; margin: 0 0 .32rem; background: #122c3e; }
+.chat-message[data-own="true"] { background: #163c51; }
+.chat-byline { display: flex; justify-content: space-between; gap: .45rem; color: var(--cyan); font-size: .76rem; line-height: 1.3; }
+.chat-byline strong { min-width: 0; overflow-wrap: anywhere; }
+.chat-byline time { color: var(--muted); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.chat-message .chat-body { margin: .2rem 0 0; color: var(--text); overflow-wrap: anywhere; }
+.chat .chat-status { margin: 0; font-size: .8rem; }
+.chat-submit { background: #28657e; }
+.chat-submit:disabled { opacity: .55; cursor: default; }
+.classic { padding-inline: .25rem; color: var(--cyan); font-size: .89rem; }
+.error { position: absolute; inset: 0; display: grid; place-items: center; padding: 2rem; text-align: center; color: var(--text); background: #10283b; }
+[hidden] { display: none !important; }
+@media (max-width: 850px) {
+  .shell { grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: .75rem; }
+  .stage { height: 64svh; min-height: 370px; }
+  .panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: .65rem; }
+  .top { min-height: 62px; }
+  .chat { grid-column: 1 / -1; }
+}
+@media (max-width: 480px) {
+  .top { gap: .45rem; padding: .55rem .75rem; }
+  .brand { gap: .42rem; }
+  .brand small { font-size: .72rem; }
+  .brand-mark { display: none; }
+  .nav-link { padding-inline: .55rem; white-space: nowrap; }
+  .room-heading { top: .55rem; left: .55rem; max-width: calc(100% - 7.8rem); }
+  .room-menu { top: .55rem; right: .55rem; }
+  .room-actions { right: .55rem; bottom: .55rem; gap: .35rem; }
+  .room-actions button { padding-inline: .62rem; font-size: .85rem; }
+}
+ .entry.avatar-editor { width: min(48rem, calc(100vw - 1.25rem)); }
+.avatar-editor .editor-content { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 1.15rem; margin-top: 1rem; }
+.avatar-preview { margin: 0; min-height: 15rem; align-self: stretch; border: 1px solid #6fa4bb; border-radius: 1rem; overflow: hidden; background: #b9d5e5; display: grid; place-items: center; }
+.avatar-preview canvas { display: block; max-width: 100%; width: 100%; height: auto; }
+.avatar-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.avatar-fields label { display: grid; gap: .25rem; font-size: .86rem; }
+.avatar-fields select { color: inherit; background: #071b2b; color-scheme: dark; border: 1px solid #446377; border-radius: .5rem; padding: .55rem .38rem; font: inherit; min-width: 0; width: 100%; }
+.editor-actions { display: flex; gap: .55rem; margin-top: .35rem; }
+.editor-actions button { flex: 1; }
+.editor-actions button[type="button"] { background: #122c3e; color: var(--text); }
+#edit-avatar { color: #daffff; background: #17465e; }
+#edit-avatar:hover { background: #235d75; }
+#hall-seats { display: grid; gap: .5rem; }
+#hall-seats button { text-align: start; }
+@media (max-width: 600px) {
+  .avatar-editor .editor-content { grid-template-columns: 1fr; gap: .8rem; }
+  .avatar-preview { min-height: 0; max-height: 11rem; }
+  .avatar-preview canvas { width: auto; max-height: 11rem; }
+}
+ .version { display: inline-block; margin-inline-start: .25em; color: #9bead9; font-size: .66em; vertical-align: .15em; letter-spacing: .06em; }
+.top { background: #0b2337; }
+.room-heading small { text-transform: none; letter-spacing: .015em; font-size: .78rem; }
+.room-actions { left: 1rem; }
+.room-actions [aria-pressed="true"] { background: #1b647e; border-color: #81e1ec; }
+#private-peer, .entry input { width: 100%; color: inherit; background: #071b2b; border: 1px solid #446377; border-radius: .55rem; padding: .6rem; font: inherit; }
+.profile-settings summary { cursor: pointer; font-size: .9rem; }
+.profile-settings[open] summary { margin-bottom: .65rem; }
+#assessment-topics { display: grid; gap: .48rem; }
+#assessment-topics button { text-align: start; }
+.room-markers { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.room-markers button { position: absolute; transform: translate(-57%, -100%); pointer-events: auto; white-space: nowrap; min-height: 32px; padding: .21rem .5rem; background: #0d3049; color: #eefbff; border-color: #83b2c3; font-size: clamp(.64rem, 1vw, .85rem); box-shadow: 0 3px 9px #092d4355; }
+.room-markers .portal-control:not(:focus-visible) { opacity: 0; pointer-events: none; }
+.room-markers .portal-control:focus-visible { background: #edf3f1; color: #123044; border: 1px solid #136e7c; }
+.office-toast { position: absolute; z-index: 4; top: .8rem; left: 50%; transform: translateX(-50%); width: max-content; max-width: 70%; margin: 0; padding: .45rem .65rem; border: 1px solid #a4cbda; border-radius: .55rem; background: #fff; color: #123452; pointer-events: none; }
+.office-activity-body { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: .55rem; margin-block: .85rem; }
+.office-activity-body > :is(h3, p) { margin: 0; }
+.office-activity-body .quest-options { width: 100%; }
+.office-activity-body label { display: grid; gap: .35rem; width: 100%; }
+.office-activity-body select { padding: .45rem; color: var(--text); border: 1px solid #628a9c; border-radius: .5rem; background: #112f44; font: inherit; }
+.office-policy-preview { width: 100%; height: clamp(14rem, 53dvh, 36rem); border: 1px solid #a8c3d2; border-radius: .45rem; background: #fff; }
+#office-activity[data-activity="printer"] { width: min(58rem, calc(100% - 1.5rem)); }
+.office-water-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+#office-activity-status { color: var(--cyan); }
+#office-activity-status:empty { display: none; }
+.avatar-preview-frame { display: grid; gap: .47rem; align-self: start; }
+#avatar-turn { min-height: 36px; padding: .26rem .55rem; }
+.room-markers button:hover { background: #1d647b; }
+.room-dialog .portal-link { display: inline-block; margin-top: .4rem; padding: .63rem .9rem; border: 1px solid #7fc5d4; background: #195168; color: #edfbff; border-radius: .65rem; text-decoration: none; }
+.room-dialog .portal-link:hover { background: #24738b; }
+.room-dialog .portal-details { font-size: .88rem; color: var(--muted); }
+html:fullscreen, .full-view { background: var(--navy); overflow: auto; }
+.full-view .shell, html:fullscreen .shell { max-width: none; }
+.entry { width: min(30rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); padding: clamp(1.4rem, 5vw, 2.25rem); border: 1px solid #76b0d1; border-radius: 1.25rem; background: linear-gradient(145deg, #173f5d, #0a2135 70%); color: var(--text); box-shadow: 0 1rem 5rem #04162699; }
+.entry::backdrop { background: #081b30a8; backdrop-filter: blur(3px); }
+.entry h2 { font-size: clamp(1.55rem, 4vw, 2.4rem); line-height: 1.12; margin: .85rem 0 .55rem; }
+.entry p { color: #bad4e3; margin: .6rem 0 1.2rem; }
+.entry form { display: grid; gap: .45rem; }
+.entry form p { margin: 0; color: #ffced0; }
+.entry form p:empty { display: none; }
+.entry form button { margin-top: .35rem; background: #82e2e0; color: #103452; font-weight: 750; }
+.entry form button:hover { background: #b5f3ef; }
+.entry-mark { border-radius: .8rem; background: #78d4e5; color: #0b3652; display: grid; place-items: center; width: 48px; height: 48px; font-size: 1.5rem; font-weight: 850; }
+.assessment-start { display: grid; gap: .75rem; }
+.assessment-start label { display: grid; gap: .3rem; font-weight: 650; }
+.assessment-start input, .assessment-start select { width: 100%; min-width: 0; padding: .55rem .7rem; font: inherit; font-weight: 400; border: 1px solid #99bce3; border-radius: .6rem; color: var(--text); background: #f2f7fd; }
+.assessment-start .quest-feedback:empty { display: none; }
+@media (max-width: 600px) { .quest-caption { bottom: 7.15rem; } .top .nav-link { padding: .32rem .46rem; min-height: 36px; } }
+@media (prefers-reduced-motion: reduce) { .transition { transition: none; } }
+/* MSC blue, cyan accents and white work surfaces. */
+:root { color-scheme: light; --navy: #eef4fb; --text: #122c52; --muted: #48627f; --cyan: #164eb4; --line: #c7d9ea; }
+.top { background: #fff; border-bottom: .2rem solid #2269ff; box-shadow: 0 2px 11px #16467312; }
+.brand-mark, #monthly-open, .monthly-primary:not(:disabled) { background: #1959d6; color: #fff; border-color: #1959d6; }
+.brand-mark { box-shadow: inset 0 -.28rem #2269ff; }
+button, .nav-link { color: #153d69; background: #f6faff; }
+button:hover, .nav-link:hover { background: #e4f1fc; }
+button:disabled { opacity: .66; cursor: default; }
+#monthly-open:hover, .monthly-primary:not(:disabled):hover { background: #1047b5; }
+#monthly-wallet-open { background: #fff5d8; color: #5d4004; border-color: #e3cc83; white-space: nowrap; }
+.profile-header { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.profile-portrait { position: relative; display: grid; place-items: center; width: 3.3rem; height: 3.3rem; overflow: hidden; flex: none; padding: 0; background: #d8effa; border: 1px solid #86b6dc; border-radius: .65rem; }
+.profile-portrait::after { content: "✎"; position: absolute; right: .1rem; bottom: .1rem; width: 1rem; height: 1rem; background: #1959d6; color: #fff; border-radius: .25rem; line-height: 1rem; }
+.profile-portrait canvas { display: block; width: 100%; height: 100%; }
+.profile-identity { display: grid; min-width: 0; gap: .1rem; font-size: .82rem; line-height: 1.3; }
+.profile-identity > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 13rem; }
+.profile-identity small { color: var(--muted); }
+#profile-level { color: #1959d6; }
+.profile-settings { position: relative; align-self: center; z-index: 5; }
+.profile-settings summary { display: grid; place-items: center; min-width: 2.4rem; list-style: none; }
+.profile-settings summary::-webkit-details-marker { display: none; }
+.profile-settings > div { position: absolute; right: 0; top: calc(100% + .4rem); display: grid; gap: .32rem; padding: .5rem; background: #fff; border: 1px solid var(--line); border-radius: .6rem; width: max-content; box-shadow: 0 .6rem 2rem #163a6529; }
+.card, .chat-feed, .room-dialog, .quest-content, .entry { background: #fff; color: var(--text); border-color: var(--line); }
+.entry { box-shadow: 0 1rem 4rem #163a654d; }
+.entry p, .entry form p { color: #384f70; }
+.entry form p[role="status"] { color: #9d2838; }
+#private-peer, .entry input, .avatar-fields select, .name-form input, .office-activity-body select { background: #f5faff; color: var(--text); border-color: #9ab9d7; }
+.chat-message { background: #eaf2fa; } .chat-message[data-own="true"] { background: #d6edf9; }
+.roster li, .monthly-history li, .monthly-tabs { border-color: var(--line); }
+.roster small { color: #00598c; }
+.chat-scopes [aria-pressed="true"], .monthly-tabs [aria-pressed="true"] { background: #e0f0fc; color: #064378; border-color: #81b2dd; }
+.chat-submit, .quest-continue, #activity-button, .entry form button { background: #1959d6; color: #fff; border-color: #1959d6; }
+.entry form button:hover { background: #1047b5; }
+.quest-screen { background: linear-gradient(145deg, #e1f1ff, #f6fbff 62%); }
+.quest-options button[data-result="correct"] { background: #dff4e9; color: #145735; border-color: #64a887; }
+.quest-options button[data-result="incorrect"] { background: #ffe9eb; color: #8a2434; border-color: #d58c98; }
+.quest-feedback, .monthly-feedback { color: #144c7c; }
+.room-heading, .room-list { background: #ffffffef; border-color: #9ab8d3; color: var(--text); }
+.room-actions button { background: #f5faff; color: #153d69; border-color: #8fade0; }
+.room-actions button:hover { background: #e1f1fc; }
+#boardroom-leadership { background: #155485; border: 1px solid #8fade0; border-radius: .65rem; padding: .45rem .8rem; color: white; text-decoration: none; font-weight: 700; }
+#boardroom-directory { width: min(46rem, calc(100% - 2rem)); max-height: 85dvh; overflow: auto; }
+.board-close { float: right; }
+.board-directory-list { list-style: none; display: grid; grid-template-columns: repeat(auto-fit,minmax(12rem,1fr)); gap: .6rem; padding: 0; }
+.board-directory-list li { display: grid; gap: .25rem; padding: .7rem; background: #edf5fb; border: 1px solid #c9dced; border-radius: .6rem; }
+.board-directory-list span { color: #405d74; font-size: .9rem; }
+#boardroom-leadership:hover { background: #103e63; }
+#boardroom-leadership:focus-visible { outline: 2px solid white; outline-offset: 2px; }
+#activity-button { color: #fff; }
+.room-welcome { border-left-color: #0780ba; }
+.mission-hero { background: linear-gradient(115deg, #084585, #0879b5); color: #fff; border-color: #3189c4; }
+.mission-tagline, .mission-hero p { color: #e5f8ff; }
+.mission-stop { background: #edf5fc; } .mission-stop small { color: inherit; }
+.mission-stop[data-state="open"] { color: #513600; border-color: #bb8430; background: #fff1c8; }
+.mission-stop[data-state="passed"] { color: #17543e; background: #e3f6eb; border-color: #77b49b; }
+.mission-stop[data-state="locked"] { color: #53647b; background: #edf1f6; border-color: #cbd5df; }
+.mission-stop[aria-current="step"] { outline-color: #0475b7; }
+.office-rank-ladder li, .monthly-card { color: var(--text); background: #f2f8fe; border-color: var(--line); }
+.office-rank-ladder li[aria-current="step"] { color: #fff; background: #1959d6; border-color: #1959d6; }
+.mission-stage-month, .monthly-points { color: #805704; }
+.monthly-primary:disabled { background: #e4ebf3; color: #435978; }
+.mission-banner { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .5rem; padding: .38rem clamp(.8rem, 5vw, 4rem); border-bottom: 1px solid #cbdff1; background: #f0f6fc; text-align: center; }
+.mission-banner > div { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .25rem .75rem; }
+.mission-announcement-details p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mission-banner strong { color: #1959d6; }
+#notice-start, #mission-banner-close { background: transparent; border-color: transparent; }
+#notice-start { text-decoration: underline; font-weight: 750; }
+#mission-banner-close { font-size: 1.4rem; padding: .28rem .58rem; }
+#notice-start:hover, #mission-banner-close:hover { background: #e2eefb; }
+.estate-dialog { width: min(61rem, calc(100vw - 1rem)); max-height: 94dvh; padding: clamp(.75rem, 2vw, 1.55rem); }
+.estate-tabs, .estate-swatches, .estate-furniture-actions { display: flex; flex-wrap: wrap; gap: .42rem; }
+.estate-tabs { margin: .72rem 0 .28rem; }
+.estate-tabs button[aria-pressed="true"], .estate-furniture-actions button[aria-pressed="true"] { color: #fff; background: #1959d6; }
+.estate-topline { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .35rem; align-items: center; margin: .65rem 0; }
+.estate-topline p { color: var(--muted); margin: 0; }
+#estate-balance { color: #805704; border-radius: .5rem; background: #fff2cd; padding: .24rem .6rem; white-space: nowrap; }
+#estate-scene,#friend-office-scene { background: #e2edf7; border: 1px solid var(--line); border-radius: .72rem; overflow: hidden; }
+#estate-scene canvas,#friend-office-scene canvas { width: min(100%, 76.65vh); height: auto; display: block; margin: auto; }
+#estate-content { margin: .65rem 0 0; }
+#estate-status { color: #235f45; font-weight: 700; margin: .6rem 0 0; }
+#estate-status:empty { display: none; }
+.estate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .5rem; }
+.estate-office-shop > h3 { margin: .8rem 0 .4rem; font-size: 1rem; }
+.estate-placement { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; padding: .5rem .7rem; margin-top: .42rem; border-radius: .55rem; background: #def3fa; }
+.estate-placement[hidden] { display: none; }
+#estate-scene canvas.estate-furniture-scene { cursor: pointer; }
+#estate-scene canvas.estate-moving { cursor: crosshair; }
+#estate-place-item[aria-pressed="true"] { background: #1959d6; color: white; }
+#estate-scene canvas.estate-moving:focus-visible { outline: 2px solid #1959d6; outline-offset: -2px; }
+.estate-card { display: grid; align-content: start; gap: .35rem; padding: .68rem; border-radius: .65rem; background: #f2f8fe; border: 1px solid var(--line); }
+.estate-card h3, .estate-card h4, .estate-card p { margin: 0; }
+.estate-card h3, .estate-card h4 { font-size: 1rem; }
+.estate-card :is(button, select) { min-height: 38px; }
+.estate-card label { display: grid; gap: .28rem; }
+.estate-card select { width: 100%; padding: .35rem; border: 1px solid #9ab9d7; border-radius: .45rem; font: inherit; color: var(--text); }
+.estate-card p[data-ready="true"] { color: #1d6945; font-weight: 750; }
+.estate-swatches button { border-left: .5rem solid var(--swatch); }
+#soc-room-open[data-alert="true"] { border-color: #b23c3c; background: #ffecee; color: #8c1829; font-weight: 750; }
+#soc-room-open { color: #fff; background: #1959d6; }
+.housekeeper-label { background: #7e3910; border-color: #ffce9d; color: #fff5e8; }
+.soc-incident { margin-top: .9rem; padding: .9rem; border: 1px solid #e8aab1; border-left: .3rem solid #af2c3c; border-radius: .65rem; background: #fff2f3; }
+.soc-incident h3 { margin: .28rem 0; color: #7f1526; }
+.soc-simulation { color: #7f1526; font-weight: 750; margin: 0; }
+.executive-portrait{display:block;width:2rem;height:2rem;object-fit:cover;object-position:center 19%;border-radius:50%;position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:white}
+.soc-help, #soc-countdown { color: #495979; font-size: .9rem; }
+.soc-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.room-dialog .compliance-email { margin-top: .15rem; }
+.mission-quiz { display: grid; gap: .6rem; width: 100%; border-top: 1px solid var(--line); padding-top: .7rem; }
+.mission-quiz p { margin: 0; }
+.mission-quiz > button { justify-self: start; }
+.orientation-list { list-style: none; margin: .6rem 0; padding: 0; }
+.orientation-list li { display: flex; justify-content: space-between; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--line); }
+.orientation-list strong { color: var(--muted); font-size: .84rem; flex: none; }
+.orientation-list li[data-done] strong { color: #1a6849; }
+.orientation-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.library-reading { display: grid; gap: .4rem; margin: .6rem 0 1rem; }
+.library-reading a { margin: 0; }
+#library-reading-status { color: #1a6849; }
+#library-reading-status:empty { display: none; }
+#entry-cancel { background: #edf5ff; color: #153d69; border-color: #a3c0e0; }
+#entry-cancel:hover { background: #e1efff; }
+@media (max-width: 600px) {
+  .top { flex-wrap: wrap; }
+  .profile-header { margin-left: auto; }
+  .profile-identity > strong { max-width: 8rem; }
+}
+.campus-dialog { width: min(88rem, calc(100vw - 1.25rem)); max-height: 95dvh; padding: clamp(1rem, 3vw, 2.4rem); box-shadow: 0 24px 80px #0c294b45; }
+.campus-dialog::backdrop { background: #e9f3f8; }
+.campus-kicker { margin: 0 0 .23rem; color: #17658e; letter-spacing: .105em; font-size: .83rem; font-weight: 800; }
+.campus-dialog h2 { font-size: clamp(1.45rem, 4.5vw, 2.5rem); line-height: 1.28; }
+.campus-scroll { overflow: auto; margin-top: 1rem; border-radius: .8rem; border: 1px solid #adced8; background: #e2f1f4; scrollbar-color: #75a8b9 #e2f1f4; }
+.campus-model { position: relative; width: max(100%, 1080px); }
+.campus-model canvas { display: block; width: 100%; height: auto; }
+.campus-pin { position: absolute; transform: translate(-50%, -50%); min-width: 2.35rem; min-height: 2.35rem; border-radius: 50%; font-weight: 800; background: #fff; border-color: #5a9bbd; color: #124367; box-shadow: 0 3px 8px #193f5b32; }
+.campus-landmark { position: absolute; pointer-events: none; transform: translate(-50%, -50%); background: #f7fffc; border: 1px solid #5d9a94; color: #215c56; border-radius: .35rem; padding: .15rem .38rem; font-size: .76rem; line-height: 1.3; font-weight: 750; white-space: nowrap; }
+.campus-pin { transform:translate(-50%,-100%); background:#155caa; color:#fff; border-color:#fff; }
+.campus-pin::after { content:""; position:absolute; width:.65rem;height:.65rem;left:50%;bottom:-.34rem;transform:translateX(-50%) rotate(45deg);background:inherit;border-right:1px solid white;border-bottom:1px solid white; pointer-events:none; }
+.campus-pin:hover,.campus-pin:focus-visible { background:#0c3672;color:#fff;z-index:2; }
+.garden-pin { background:#23734a; }
+.court-pin { background:#924623; }
+.campus-detail { min-height:1.75rem;margin:.5rem 0 0;font-weight:650;color:#15416d; }
+.campus-tools { margin-top: .8rem; display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; }
+.campus-tools strong { flex: 1 1 12rem; }
+.campus-directory { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.6rem), 1fr)); gap: .38rem; margin-top: .7rem; }
+.campus-directory button { text-align: left; font-size: .87rem; min-height: 2.55rem; }
+.campus-directory button[aria-pressed="true"] { color: #134f8c; background: #dceffc; border-color: #6dadd7; font-weight: 750; }
+.campus-help { margin: .45rem 0 0; color: var(--muted); }
+.campus-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.campus-actions [aria-pressed="true"] { background: #1959d6; color: white; }
+.orientation-list p { margin: .35rem 0; }
+#club-actions, #canteen-actions { display: contents; }
+#club-actions[hidden], #canteen-actions[hidden] { display: none; }
+
+.shrine-pin { position:absolute; z-index:3; transform:translate(-60%,-110%); color:#842a27; background:#fff8ee; border-color:#bb6e54; }
+.shrine-stick { display:inline-block; font-size:2rem; color:#963f32; }
+@keyframes rattle {25%{transform:rotate(-18deg)}75%{transform:rotate(18deg)}}
+.shaking {animation:rattle .14s 4}
+#shrine textarea { width:100%; min-height:5rem; }
+#shrine label {display:block;margin:.6rem 0}
+#room-welcome img {height:64px;vertical-align:middle;margin-right:.7rem}
+#rack-photo img {width:100%;height:auto;border-radius:8px}
+
+#basketball-game { position:absolute; z-index:4; padding:.55rem; border:1px solid #a9c6d3; border-radius:.8rem; background:#f7fcff; color:#123452; }
+#basketball-game { right:.65rem; top:50%; transform:translateY(-50%); width:min(8.4rem, 37%); text-align:center; }
+#basketball-game p { font-size:.75rem; margin:.4rem 0 0; line-height:1.3; }
+#basketball-close { display:block; margin-left:auto; min-height:1.45rem; padding:0 .36rem; }
+#basketball-board { width:min(28rem,90vw); }
+#basketball-board h2 {font-size:.9rem;margin:0 0 .35rem;}
+#basketball-board ol {padding-inline-start:1.35rem;margin:.25rem 0;}
+#basketball-board li { overflow-wrap:anywhere; }
+#basketball-meter { height:clamp(5rem,22vh,12rem); width:2.15rem; margin:.5rem auto; position:relative; border-radius:1.2rem; background:#193b4c; border:4px solid #d3e6ed; }
+.shot-target { position:absolute; left:0; right:0; background:#43c377; }
+.shot-marker { position:absolute; left:-5px; right:-5px; bottom:0; height:4px; transform:translateY(50%); background:#ffe08c; box-shadow:0 0 0 1px #5f4529; }
+.furniture-preview { display:block; width:100%; height:clamp(5rem,12vw,8rem); object-fit:contain; background:#e9f3f8; border-radius:.5rem; }
+.furniture-color { display:grid; gap:.2rem; margin:.3rem 0 .6rem; font-size:.83rem; }
+.furniture-color select { width:100%; }
+.room-markers .interaction-marker { transform:translate(-50%,-100%); width:32px; height:32px; min-height:32px; padding:0; border-radius:50%; background:#f5fbff; color:#123452; font-size:1rem; }
+.room-markers .interaction-marker:hover,.room-markers .interaction-marker:focus-visible,.room-markers .interaction-marker.nearby { border-color:#397db1; box-shadow:0 0 0 3px #62b5ef60; z-index:2; }
+.room-markers .interaction-marker:is(:hover,:focus-visible,.nearby)::after { content:attr(data-hint); position:absolute; bottom:calc(100% + 5px); left:50%; transform:translateX(-50%); pointer-events:none; background:#123453; color:white; font-size:.75rem; padding:.25rem .5rem; border-radius:.4rem; }
+@media (hover:none) { .room-markers .interaction-marker { width:44px;height:44px; } }
+#friend-office-like { margin-top:.75rem; }
+#friend-office-like[aria-pressed="true"] { background:#ffe7ef; color:#91224a; border-color:#cf86a0; }
+.elevator-floors { display:grid; gap:.55rem; }
+.elevator-floors button { text-align:left; }
+#room-departments { color:#24496b; font-size:.75rem; margin:.45rem 0 0; padding-inline-start:1rem; line-height:1.42; }
+.elevator-floors small { display:block; color:#41627c; font-size:.8rem; margin-top:.16rem; }
+#layout-preview-banner, #layout-reload { margin: .65rem auto; width: min(92%, 72rem); padding: .55rem .8rem; background: #e6f4ff; color: #123452; border-radius: .55rem; }
+body.layout-preview #layout-preview-banner { display:flex; align-items:center; justify-content:space-between; gap:.65rem; }
+body.layout-preview .profile-header, body.layout-preview .panel, body.layout-preview #room-menu { display:none; }
+body.layout-preview .shell { grid-template-columns: minmax(0,1fr); }
+body.layout-preview [aria-label="เลือกลิฟต์"] { display:none!important; }
+#sports-match { width:min(45rem, calc(100vw - 1rem)); }
+#sports-match.pingpong-match { width:min(69rem, calc(100vw - 1rem)); max-height:96dvh; }
+#sports-hint {color:#355972;}
+#sports-status {font-weight:700;}
+#sports-board { display:grid; gap:.36rem; padding-inline-start:1.3rem; }
+.pingpong-match #sports-board { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; padding:0; list-style:none; }
+.pingpong-match #sports-board li {padding:.55rem .8rem; border:1px solid #b5cedc; background:#edf6fc; border-radius:.65rem; overflow-wrap:anywhere;}
+.sports-lane { position:relative; display:block; height:1.25rem; margin:.08rem 0 .3rem; overflow:hidden; background:#b9e6f0; border-block:2px solid #77b7c6; border-radius:.3rem; }
+.sports-lane::before {content:""; position:absolute; inset:0 auto 0 0; width:var(--progress); background:#82c9dc; }
+.sports-swimmer { position:absolute; top:-.18rem; left:clamp(.05rem, calc(var(--progress) - .9rem), calc(100% - 1.8rem)); transform:scaleX(-1); transition:left .25s ease-out; }
+#sports-chart { display:flex; gap:.7rem; align-items:center; justify-content:space-between; padding:.8rem 1rem; border-radius:.65rem; background:#e0f2f8; color:#174b76; }
+#sports-chart[hidden] { display:none; }
+#sports-countdown {font-size:1.3rem; font-variant-numeric:tabular-nums;}
+#sports-pace {min-width:4.5rem; text-align:center; font-size:1.45rem; background:#156b9a; color:#fff; padding:.25rem .7rem; border-radius:.4rem;}
+#sports-queue {margin:.15rem 0 1rem; padding-inline-start:1.55rem;}
+#sports-stats {color:#365873; font-size:.9rem;}
+#sports-table { position:relative; height:clamp(14rem, 53dvh, 35rem); width:min(100%,36dvh,27rem); margin:.65rem auto; overflow:hidden; touch-action:none; cursor:ew-resize; border:.24rem solid #ecf7f4; border-radius:.45rem; background:linear-gradient(90deg,#267763,#2c8b73 50%,#267763); box-shadow:0 0 0 1px #348575; }
+#sports-table::before { content:""; position:absolute; inset:0 0 50%; border-bottom:5px double #e3f4eb; box-shadow:0 7px 11px #163c515c; }
+#sports-table::after { content:""; position:absolute; inset:4% 4%; border:2px solid #d6eee286; background:linear-gradient(90deg,transparent 49.8%,#d6eee27a 49.8%,#d6eee27a 50.2%,transparent 50.2%); pointer-events:none; }
+#sports-ball,#sports-landing,#sports-paddle,.sports-ghost-ball {position:absolute; z-index:1; translate:-50% -50%; pointer-events:none;}
+#sports-ball {width:1rem; aspect-ratio:1; scale:var(--depth, 1); border-radius:50%; background:#fff3cc; box-shadow:0 2px 8px #18394c88;}
+#sports-ball.is-smash {background:#ff9b57;box-shadow:0 0 1rem .3rem #ffa9509e;}
+#sports-landing {width:15.6%;height:17%;border:2px dashed #ffe59ce6;border-radius:50%;background:radial-gradient(circle,#fff6c77a 0 20%,transparent 22%);}
+#sports-landing.in-range {border-color:#b3ffd1;}
+#sports-paddle {width:var(--paddle-width,17%);height:1.42rem; border:3px solid #ffe9cf; border-radius:53% 53% 44% 44%; background:#d95c51; box-shadow:0 4px 7px #193b4e66; rotate:-14deg;}
+.sports-ghost-ball{width:.85rem;aspect-ratio:1;border-radius:50%;background:#cde4da;opacity:.7}
+#sports-table.is-flipped{background:linear-gradient(180deg,#256355 49%,#388ab5 51%)}
+@keyframes table-flip{from{transform:rotate(0)}to{transform:rotate(180deg)}}
+#sports-table.is-flipped::after{animation:table-flip .33s ease-out}
+#sports-chart button{touch-action:manipulation;min-width:3rem}
+#swimming-board [aria-pressed=true]{background:#17589a;color:white}
+#sports-paddle::after {content:"";position:absolute;width:29%;height:65%;left:35%;top:89%;border-radius:0 0 .3rem .3rem;background:#efc184;}
+#sports-power { display:flex; align-items:center; gap:.65rem; font-weight:650; }
+#sports-power[hidden] {display:none;}
+#sports-gauge { accent-color:#de7b32; width:min(17rem,60%); }
+#sports-feedback { min-height:1.25rem; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">M</span><div><strong>MSC Virtual Office <span class="version">V18</span></strong><small>Metro Systems Corporation</small></div></div>
+  <div class="profile-header" aria-label="โปรไฟล์ผู้เล่น">
+    <button type="button" class="profile-portrait" id="edit-avatar" aria-label="ปรับแต่งอวาตาร์" title="ปรับแต่งอวาตาร์"></button>
+    <div class="profile-identity">
+      <strong id="profile-name">ผู้เล่น MSC</strong>
+      <span><b id="profile-level">Lv. 1</b> <span id="office-rank">พนักงานจูเนียร์</span></span>
+      <small id="profile-progress">ผ่าน 0/12 ด่าน</small>
+    </div>
+    <button type="button" id="monthly-wallet-open">★ 0 STK</button>
+    <details class="profile-settings">
+      <summary class="nav-link" aria-label="เมนูเกม">☰</summary>
+      <div>
+        <button class="nav-link" type="button" id="monthly-open">ภารกิจรายเดือน</button>
+        <button class="nav-link" type="button" id="fullscreen" aria-pressed="false">เต็มจอ</button>
+        <a class="nav-link" href="/admin">ผู้ดูแลเกม</a>
+      </div>
+    </details>
+  </div>
+</header>
+<section class="mission-banner" id="mission-banner" aria-label="ประกาศภารกิจรายเดือน" hidden>
+  <div><strong id="mission-banner-month"></strong><span id="mission-banner-title"></span>
+    <button type="button" id="notice-start">เปิดภารกิจ</button>
+  </div>
+  <button type="button" id="mission-banner-close" aria-label="ปิดประกาศภารกิจ">×</button>
+</section>
+<div id="layout-preview-banner" hidden><strong id="layout-preview-status">ทดลองผังร่าง · ตึก D ชั้น 1</strong><a class="nav-link" href="/layout-admin">กลับไปจัดผัง</a></div>
+<div id="layout-reload" hidden>มีผังห้องฉบับใหม่ <button id="reload-office-layout" type="button">โหลดผังล่าสุด</button></div>
+<main class="shell">
+  <div class="game-view">
+    <div class="welcome-slot">
+      <div><p class="room-welcome" id="room-welcome" role="status" hidden></p></div>
+      <nav class="office-shortcuts" aria-label="ทางลัดในเกม">
+        <button type="button" class="nav-link" id="office-meeting">ปรึกษา Compliance</button>
+      </nav>
+    </div>
+  <section class="stage" id="stage" aria-label="ออฟฟิศ 3D">
+    <details class="room-heading">
+      <summary><h1 id="room-name" aria-live="polite">Office</h1><span>ข้อมูลห้อง</span></summary>
+      <div class="room-heading-content">
+        <small>ในห้อง <span id="room-count">–</span> คน</small>
+        <button id="greet-host" type="button">ทักทายเจ้าบ้าน</button>
+        <ul id="room-departments" aria-label="ฝ่ายที่อยู่ชั้นนี้" hidden></ul>
+      </div>
+    </details>
+    <details class="room-menu" id="room-menu">
+      <summary class="nav-link">แผนที่ห้อง</summary>
+      <nav class="room-list" id="room-list" aria-label="เลือกห้อง"></nav>
+    </details>
+    <div class="room-markers" id="room-markers" aria-label="ทางเข้าห้องและจุดโต้ตอบ"></div>
+    <aside id="basketball-game" aria-label="แถบชู้ตบาส" hidden>
+      <button id="basketball-close" type="button" aria-label="ยกเลิกการชู้ต">×</button>
+      <div id="basketball-meter" aria-hidden="true"><span class="shot-target" hidden></span><span class="shot-marker"></span></div>
+      <button class="monthly-primary" id="basketball-shoot" type="button">เริ่มจับจังหวะ</button>
+      <p id="basketball-status" role="status"></p>
+    </aside>
+    <div class="room-actions" id="actions">
+      <button type="button" id="sit">หาที่นั่ง</button>
+      <button type="button" id="wave" aria-pressed="false">โบกมือ</button>
+      <button type="button" id="clap" aria-pressed="false">ปรบมือ</button>
+      <button type="button" id="dance" aria-pressed="false">เต้น</button>
+      <button type="button" id="coffee" aria-pressed="false">ดื่มกาแฟ</button>
+      <button type="button" id="work" aria-pressed="false">ทำงาน</button>
+      <button type="button" id="soc-room-open" hidden>เปิดจอเฝ้าระวัง</button>
+      <button type="button" id="activity-button" hidden>เปิด Assessment</button>
+      <button type="button" id="campus-room-action" hidden></button>
+      <span id="canteen-actions" hidden>
+        <button type="button" id="canteen-heat">อุ่นอาหาร</button>
+        <button type="button" id="canteen-eat" disabled>นั่งทานอาหาร</button>
+      </span>
+      <span id="club-actions" hidden>
+        <button type="button" id="yoga" aria-pressed="false">โยคะ</button>
+        <button type="button" id="aerobics" aria-pressed="false">แอโรบิก</button>
+        <button type="button" id="fitness" aria-pressed="false">ฟิตเนส</button>
+      </span>
+      <button type="button" id="boardroom-leadership" hidden>ทำความรู้จักผู้ใหญ่</button>
+    </div>
+    <div class="quest-caption" id="quest-caption" hidden><strong id="quest-progress"></strong>เปิดแบบทดสอบ หรือกด E</div>
+    <p class="office-toast" id="office-toast" role="status" hidden></p>
+    <div class="transition" id="transition" aria-hidden="true"></div>
+    <div class="error" id="render-error" hidden>อุปกรณ์นี้เปิดฉาก 3D ไม่ได้ ลองเปิดเกมใหม่หรือเปลี่ยนเบราว์เซอร์</div>
+  </section>
+  </div>
+  <aside class="panel" aria-label="แชท ผู้เล่น และการควบคุม">
+    <section class="card chat" aria-labelledby="chat-title">
+      <h2 id="chat-title">แชทออฟฟิศ</h2>
+      <div class="chat-scopes" aria-label="ช่องแชต">
+        <button type="button" id="chat-office" aria-pressed="true">แชทรวม</button>
+        <button type="button" id="chat-meeting" aria-pressed="false" hidden>แชตห้องประชุม</button>
+        <button type="button" id="chat-private" aria-pressed="false">แชทส่วนตัว</button>
+      </div>
+      <p class="chat-note" id="chat-note">Office</p>
+      <select id="private-peer" aria-label="เลือกผู้รับข้อความส่วนตัว" hidden></select>
+      <div class="chat-feed" id="chat-feed" role="log" aria-label="ข้อความในแชทออฟฟิศ" tabindex="0">
+        <p class="chat-empty" id="chat-empty">ยังไม่มีข้อความ เริ่มทักทายได้เลย</p>
+      </div>
+      <form class="name-form" id="chat-form">
+        <input id="chat-input" aria-label="ข้อความแชท" placeholder="พิมพ์ข้อความ…" autocomplete="off" maxlength="240" required>
+        <button type="submit" id="chat-send" class="chat-submit" disabled>ส่ง</button>
+      </form>
+      <details class="emoji-picker" id="emoji-picker">
+        <summary class="nav-link">😊 เลือกอีโมจิ</summary>
+        <div class="emoji-menu">
+          <button type="button" data-emoji="😊" aria-label="ยิ้ม">😊</button>
+          <button type="button" data-emoji="👋" aria-label="โบกมือ">👋</button>
+          <button type="button" data-emoji="👍" aria-label="เยี่ยม">👍</button>
+          <button type="button" data-emoji="🎉" aria-label="ฉลอง">🎉</button>
+          <button type="button" data-emoji="🙏" aria-label="ขอบคุณ">🙏</button>
+          <button type="button" data-emoji="💙" aria-label="หัวใจสีน้ำเงิน">💙</button>
+        </div>
+      </details>
+      <p class="chat-status" id="chat-status" role="status" hidden></p>
+    </section>
+    <section class="card">
+      <h2>เพื่อนและผู้เล่นออนไลน์ <span id="count">–</span> คน</h2>
+      <div class="status" role="status"><span class="dot" id="connection-dot"></span><span id="connection">รอเข้าเกม</span></div>
+      <p>คุยแชทส่วนตัวหลังเป็นเพื่อน รับความสนิท 1 แต้มต่อคู่ต่อวัน</p>
+      <p id="friend-status" role="status"></p>
+      <ul class="roster" id="roster"></ul>
+    </section>
+    <section class="card">
+      <h2>วิธีเดิน</h2>
+      <p>คลิกหรือแตะพื้นเพื่อเดิน หรือใช้ <kbd>W A S D</kbd> และปุ่มลูกศร</p>
+      <p>คลิกป้ายประตูหรือเลือกจากแผนที่ห้อง กด <kbd>E</kbd> เพื่อโต้ตอบในห้อง</p>
+      <p>เดินขณะถือเครื่องดื่มหรือป๊อปคอร์นจะทำของหก แม่บ้านจะมาทำความสะอาดโดยใช้ 20 STK</p>
+    </section>
+  </aside>
+</main>
+<dialog class="quest-screen" id="quest-screen" aria-labelledby="quest-title">
+  <div class="quest-sheet">
+    <header class="quest-screen-top">
+      <p class="quest-host" id="quest-host"></p>
+      <button type="button" id="quest-close">ปิดแบบทดสอบ</button>
+    </header>
+    <h2 id="quest-title"></h2>
+    <div class="quest-content" id="quest-content"></div>
+  </div>
+</dialog>
+<dialog class="room-dialog" id="soc-alert" aria-labelledby="soc-title">
+  <header><h2 id="soc-title">ศูนย์เฝ้าระวัง SOC</h2><form method="dialog"><button>ปิด</button></form></header>
+  <p><strong>Security Operations Center</strong> เฝ้าระวังและปกป้ององค์กรจากภัยคุกคามทางไซเบอร์ตลอด 24 ชั่วโมง</p>
+  <p class="soc-help">ระบบจะส่งเหตุจำลองตามเวลาเล่นเมื่อมียอดอย่างน้อย 250 STK</p>
+  <section id="soc-panel" class="soc-incident" hidden>
+    <p class="soc-simulation">เหตุการณ์จำลองในเกม</p>
+    <h3 id="soc-event-title"></h3>
+    <p id="soc-event-description"></p>
+    <p id="soc-countdown"></p>
+    <div class="soc-actions">
+      <button type="button" class="monthly-primary" id="soc-respond"></button>
+      <button type="button" id="soc-defer">กลับไปเล่นก่อน</button>
+    </div>
+  </section>
+</dialog>
+<dialog class="room-dialog" id="compliance-dialog" aria-labelledby="compliance-title">
+  <header><h2 id="compliance-title">ปรึกษา Compliance</h2><form method="dialog"><button>ปิด</button></form></header>
+  <p>ท่านสามารถขอตรวจสอบ Code of Conduct หรือขอรายงานการประชุม / คัดมติวาระการประชุม ได้โดยกดปุ่มด้านล่าง</p>
+  <a class="portal-link" href="https://alm.metrosystems.co.th/login?redirect=%2Fdashboard" target="_blank" rel="noopener noreferrer">เปิดระบบ ALM เพื่อส่งคำขอ</a>
+  <p>สอบถามข้อมูลเพิ่มเติมได้ที่ฝ่ายเลขานุการบริษัทและกำกับดูแล<br><a class="compliance-email" href="mailto:CSD@metrosystems.co.th">CSD@metrosystems.co.th</a></p>
+</dialog>
+<dialog class="room-dialog" id="sports-match" aria-labelledby="sports-title">
+  <button id="sports-close" type="button" aria-label="ออกจากการแข่งขัน">×</button>
+  <h2 id="sports-title"></h2>
+  <p id="sports-hint"></p>
+  <p id="sports-status" aria-live="polite"></p>
+  <ol id="sports-board"></ol>
+  <ul id="sports-queue" aria-label="ผู้เล่นที่เข้าคิวแล้ว" hidden></ul>
+  <p id="sports-stats" hidden></p>
+  <div id="sports-chart" hidden>
+    <strong id="sports-countdown"></strong><span>ปุ่มถัดไป</span><strong id="sports-pace" aria-hidden="true"></strong><button type="button" data-swim-key="ArrowLeft" aria-label="จ้วงแขนซ้าย">←</button><button type="button" data-swim-key="ArrowRight" aria-label="จ้วงแขนขวา">→</button>
+  </div>
+  <div id="sports-table" aria-hidden="true" hidden>
+    <span id="sports-landing" hidden></span><span id="sports-paddle" hidden></span><span id="sports-ball" hidden></span><span class="sports-ghost-ball" hidden></span><span class="sports-ghost-ball" hidden></span>
+  </div>
+  <label id="sports-power" hidden>เกจท่าตบ <progress id="sports-gauge" max="3" value="0"></progress></label>
+  <button class="monthly-primary" id="sports-join" type="button">เข้าคิว</button>
+  <button type="button" id="sports-solo" hidden>ว่ายน้ำคนเดียว</button><p id="sports-feedback" role="status"></p>
+</dialog>
+<dialog class="room-dialog" id="swimming-board" aria-labelledby="swimming-board-title">
+  <form method="dialog" style="float:right"><button>ปิด</button></form>
+  <h2 id="swimming-board-title">ตารางอันดับว่ายน้ำ</h2>
+  <button type="button" data-swim-rank="wins" aria-pressed="true">จำนวนชนะ</button>
+  <button type="button" data-swim-rank="high" aria-pressed="false">คะแนนสูงสุด</button>
+  <p id="swimming-board-status" role="status"></p><ol id="swimming-board-list"></ol>
+</dialog>
+<dialog class="room-dialog" id="basketball-board" aria-labelledby="basketball-rank-title">
+  <form method="dialog" style="float:right"><button>ปิด</button></form>
+  <h2 id="basketball-rank-title">อันดับชู้ตลงติดกันสูงสุด</h2>
+  <p id="basketball-rank-status" role="status"></p><ol id="basketball-ranking"></ol>
+</dialog>
+<dialog class="room-dialog" id="building-d-elevator" aria-labelledby="building-d-elevator-title">
+  <form method="dialog" style="float:right"><button>ปิด</button></form>
+  <h2 id="building-d-elevator-title">ลิฟต์ตึก D</h2>
+  <div id="building-d-floors" class="elevator-floors"></div>
+</dialog>
+<dialog class="room-dialog" id="boardroom-directory" aria-labelledby="boardroom-directory-title">
+<form method="dialog" class="board-close"><button>ปิด</button></form>
+<h2 id="boardroom-directory-title">ทำความรู้จักผู้ใหญ่</h2>
+<p>คณะกรรมการบริษัท เมโทรซิสเต็มส์คอร์ปอเรชั่น จำกัด (มหาชน)</p>
+<ul class="board-directory-list">
+<li><strong>นายสรรพิชญ์ เศรษฐพรพงศ์</strong><span>ประธานกรรมการ</span></li>
+<li><strong>นายธวิช จารุวจนะ</strong><span>ประธานกรรมการบริหารและ CEO</span></li>
+<li><strong>นายกิตติ เตชะทวีกิจกุล</strong><span>รองประธานกรรมการ</span></li>
+<li><strong>นายณรงค์ จารุวจนะ</strong><span>กรรมการ</span></li>
+<li><strong>ดร. วิรัช อภิเมธีธำรง</strong><span>ประธานกรรมการตรวจสอบ</span></li>
+<li><strong>นายประยุทธ ตัณฑ์ศรีสุวรรณ</strong><span>กรรมการอิสระ</span></li>
+<li><strong>รศ.พรสิริ ทิวาวรรณวงศ์</strong><span>กรรมการอิสระ</span></li>
+<li><strong>นายสุวิช สุวรุจิพร</strong><span>กรรมการ</span></li>
+<li><strong>นายวนารักษ์ เอกชัย</strong><span>กรรมการ</span></li>
+</ul>
+<a id="boardroom-official" class="nav-link" target="_blank" rel="noopener noreferrer">ดูประวัติบนเว็บไซต์ MSC</a>
+</dialog>
+<dialog class="room-dialog" id="shrine" aria-labelledby="shrine-title">
+<form method="dialog" style="float:right"><button>ปิด</button></form>
+<h2 id="shrine-title">ศาลเจ้าประจำแคมปัส</h2>
+<p><span class="shrine-stick" aria-hidden="true">🎋</span> ตั้งจิตอธิษฐาน แล้วเขย่ากระบอกเซียมซี</p>
+<button type="button" id="shake">เขย่าเซียมซี</button>
+<p id="fortune" role="status"></p><hr>
+<form id="wish-form"><label for="wish">บนบานศาลกล่าว หรือฝากความปรารถนา</label>
+<textarea id="wish" maxlength="400" required placeholder="อยากให้ที่ทำงานของเรามีอะไรเพิ่มขึ้นบ้าง"></textarea>
+<p>ข้อความที่ส่งจะแสดงโดยไม่ระบุชื่อผู้เล่น</p>
+<button type="submit">ส่ง</button><p role="status" id="wish-status"></p></form></dialog>
+<dialog class="room-dialog" id="rack-photo"><form method="dialog"><button>ปิด</button></form><h2>Data Center · ตึก E</h2><img src="/assets/datacenter.webp" alt="แนวตู้เซิร์ฟเวอร์สองฝั่งทางเดินภายใน Data Center"></dialog>
+<dialog class="room-dialog campus-dialog" id="campus" aria-labelledby="campus-title">
+  <header>
+    <div><p class="campus-kicker">MSC VIRTUAL OFFICE</p><h2 id="campus-title">บริษัท เมโทรซิสเต็มส์คอร์ปอเรชั่น จำกัด (มหาชน)</h2></div>
+    <form method="dialog" id="campus-close"><button>กลับเข้าห้อง</button></form>
+  </header>
+  <div id="campus-scroll" class="campus-scroll"><div id="campus-model" class="campus-model"></div></div>
+  <p id="campus-selection" class="campus-detail" aria-live="polite"></p>
+</dialog>
+<dialog class="room-dialog" id="orientation-guide" aria-labelledby="orientation-title">
+  <header><h2 id="orientation-title">คู่มือปฐมนิเทศ MSC</h2><form method="dialog"><button>ปิด</button></form></header>
+  <div id="orientation-topics" class="orientation-list"></div>
+  <div class="campus-actions">
+    <button type="button" data-orientation-room="library">ไป Policy Library</button>
+  </div>
+</dialog>
+<dialog class="room-dialog" id="auditorium-controls" aria-labelledby="auditorium-title">
+  <header><h2 id="auditorium-title">ควบคุมเวทีหอประชุม</h2><form method="dialog"><button>ปิด</button></form></header>
+  <p>เลือกโหมดเวทีสำหรับการจำลองกิจกรรม</p>
+  <div class="campus-actions">
+    <button type="button" data-stage-mode="seminar" aria-pressed="true">สัมมนา</button>
+    <button type="button" data-stage-mode="concert" aria-pressed="false">คอนเสิร์ต</button>
+    <button type="button" id="auditorium-stage">ขึ้นเวที</button>
+  </div>
+</dialog>
+<dialog class="room-dialog estate-dialog" id="friend-office" aria-labelledby="friend-office-title">
+  <header class="estate-topline"><h2 id="friend-office-title"></h2><form method="dialog"><button>ปิด</button></form></header>
+  <p id="friend-office-status" role="status"></p>
+  <div id="friend-office-scene" hidden></div>
+  <button id="friend-office-like" type="button" aria-pressed="false" hidden>♡ กดใจ</button>
+</dialog>
+<dialog class="room-dialog estate-dialog" id="estate-dialog" aria-labelledby="estate-title">
+  <header><h2 id="estate-title"></h2><form method="dialog"><button>ปิด</button></form></header>
+  <nav class="estate-tabs" aria-label="พื้นที่ของฉัน">
+    <button type="button" data-estate-view="garden">MSC สวนหลังบ้าน</button>
+    <button type="button" data-estate-view="office">ห้องทำงานของฉัน</button>
+    <button type="button" data-estate-view="warehouse">คลังสินค้า</button>
+  </nav>
+  <div class="estate-topline"><p id="estate-description"></p><strong id="estate-balance"></strong></div>
+  <div id="office-share" class="estate-topline" hidden>
+    <button id="office-share-toggle" type="button" aria-pressed="false">เปิดให้เพื่อนเข้าชม</button>
+    <p id="office-share-status" role="status"></p>
+  </div>
+  <div id="estate-scene"></div>
+  <div id="estate-placement" class="estate-placement" hidden>
+    <span id="estate-placement-help"></span>
+    <div class="estate-furniture-actions">
+      <button id="estate-rotate-left" type="button">หมุนซ้าย 90°</button>
+      <button id="estate-rotate-right" type="button">หมุนขวา 90°</button>
+      <button id="estate-place-item" type="button" aria-pressed="false">เลือกจุดวาง</button>
+      <button id="estate-finish-move" type="button">เสร็จแล้ว</button>
+    </div>
+  </div>
+  <p id="estate-status" role="status"></p>
+  <div id="estate-content"></div>
+</dialog>
+<dialog class="room-dialog monthly-dialog" id="monthly-dialog" aria-labelledby="monthly-title">
+  <header><h2 id="monthly-title">ภารกิจรายเดือน 2570</h2><form method="dialog"><button>ปิด</button></form></header>
+  <div class="monthly-summary">
+    <strong class="monthly-points" id="monthly-balance"></strong>
+    <span>ผ่านทีละด่านเพื่อปลดล็อกด่านถัดไป · STK และรางวัลเก็บในเบราว์เซอร์นี้</span>
+  </div>
+  <nav class="monthly-tabs" aria-label="ภารกิจและรางวัล">
+    <button type="button" data-monthly-view="missions">ภารกิจ</button>
+    <button type="button" data-monthly-view="rewards">แลกรางวัล</button>
+    <button type="button" data-monthly-view="wallet">กระเป๋า STK</button>
+  </nav>
+  <p id="monthly-status" role="status"></p>
+  <div id="monthly-content"></div>
+</dialog>
+<dialog class="room-dialog" id="assessment-menu" aria-labelledby="activity-title">
+  <header><h2 id="activity-title">Assessment · e-Learning</h2><form method="dialog"><button>ปิด</button></form></header>
+  <p>เลือกหัวข้อที่ต้องการทำแบบทดสอบ</p>
+  <div id="assessment-topics"></div>
+</dialog>
+<dialog class="room-dialog" id="policy-library" aria-labelledby="library-title">
+  <header><h2 id="library-title">Policy Library</h2><form method="dialog"><button>ปิด</button></form></header>
+  <p>นโยบายและระเบียบของบริษัท เมโทรซิสเต็มส์คอร์ปอเรชั่น จำกัด (มหาชน)</p>
+  <div class="library-reading">
+    <a data-library-reading href="/policies/gifts-sponsorship-donation-2569.pdf" target="_blank" rel="noopener noreferrer">อ่านระเบียบของขวัญ เงินสนับสนุน และการบริจาค</a>
+    <a data-library-reading href="/policies/whistleblowing-2569.pdf" target="_blank" rel="noopener noreferrer">อ่านระเบียบการแจ้งเบาะแสหรือข้อร้องเรียน</a>
+  </div>
+  <a data-library-reading class="portal-link" href="https://appmetro.metrosystems.co.th/newportal/post/10236" target="_blank" rel="noopener noreferrer">เปิดนโยบายและระเบียบบน Metro Portal</a>
+  <p class="portal-details">เอกสารจะเปิดในแท็บใหม่ และระบบจะบันทึกการอ่านเมื่อคลิกเปิดเอกสาร</p>
+  <p id="library-reading-status" role="status"></p>
+</dialog>
+<dialog class="room-dialog" id="office-activity" aria-labelledby="office-activity-title">
+  <header><h2 id="office-activity-title"></h2><form method="dialog"><button>ปิด</button></form></header>
+  <div class="office-activity-body" id="office-activity-body"></div>
+  <p id="office-activity-status" role="status"></p>
+</dialog>
+<dialog class="room-dialog" id="hall-dialog" aria-labelledby="hall-title">
+  <header><h2 id="hall-title">Mini Hall</h2><form method="dialog"><button>ปิด</button></form></header>
+  <p>เลือกแถวที่ต้องการนั่ง</p>
+  <div id="hall-seats"></div>
+  <p id="hall-status" role="status"></p>
+</dialog>
+<dialog class="entry avatar-editor" id="entry" aria-labelledby="entry-title">
+  <h2 id="entry-title">ปรับแต่งอวาตาร์</h2>
+  <div class="editor-content">
+    <div class="avatar-preview-frame">
+      <figure id="avatar-preview" class="avatar-preview" aria-label="ตัวอย่างอวาตาร์สามมิติ"></figure>
+      <button type="button" id="avatar-turn">ดูด้านหลัง</button>
+    </div>
+    <form id="entry-form">
+      <label for="entry-name">ชื่อเล่น</label>
+      <input id="entry-name" maxlength="24" placeholder="ชื่อที่เพื่อนจะเห็น" autocomplete="off" autofocus required>
+      <div class="avatar-fields" id="avatar-fields"></div>
+      <div class="editor-actions">
+        <button id="entry-cancel" type="button" hidden>ยกเลิก</button>
+        <button id="entry-submit" type="submit">เข้าออฟฟิศ</button>
+      </div>
+      <p id="entry-status" role="status"></p>
+    </form>
+  </div>
+</dialog>
+<script type="module" src="__GAME_SCRIPT__"></script>
+</body>
+</html>

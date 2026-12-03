@@ -1,0 +1,67 @@
+# Deploys MSC Virtual Office to Cloudflare Workers + D1 on every push to main.
+# Needs repository secrets: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+# Optional (admin page): OFFICE_ADMIN_USER, OFFICE_ADMIN_PASSWORD, OFFICE_ADMIN_SESSION_KEY
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER: npx --yes wrangler@4
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Check Cloudflare secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+
+      - name: Create or find the D1 database
+        run: |
+          find_id() { $WRANGLER d1 list --json | jq -r '.[] | select(.name=="msc-office") | .uuid'; }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then
+            $WRANGLER d1 create msc-office
+            ID=$(find_id)
+          fi
+          sed -i "s/PUT-YOUR-DATABASE-ID-HERE/$ID/" wrangler.toml
+          echo "D1 database: $ID"
+
+      - name: Apply database migrations
+        run: $WRANGLER d1 migrations apply msc-office --remote
+
+      - name: Deploy worker
+        run: $WRANGLER deploy
+
+      - name: Set admin secrets
+        env:
+          U: ${{ secrets.OFFICE_ADMIN_USER }}
+          P: ${{ secrets.OFFICE_ADMIN_PASSWORD }}
+          K: ${{ secrets.OFFICE_ADMIN_SESSION_KEY }}
+        run: |
+          if [ -n "$U" ] && [ -n "$P" ] && [ -n "$K" ]; then
+            jq -n --arg u "$U" --arg p "$P" --arg k "$K" \
+              '{OFFICE_ADMIN_USER:$u, OFFICE_ADMIN_PASSWORD:$p, OFFICE_ADMIN_SESSION_KEY:$k}' | $WRANGLER secret bulk
+          else
+            echo "Admin secrets not set; /admin stays disabled."
+          fi

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>จัดผังห้อง · MSC Virtual Office</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#123452;background:#eaf2fa}
+*{box-sizing:border-box}body{margin:0}main{width:min(94%,86rem);margin:1.25rem auto 2rem}h1{margin:.6rem 0 .15rem;font-size:clamp(1.65rem,4vw,2.3rem)}h2{font-size:1.12rem;margin:0 0 .7rem}p{margin:.4rem 0 .8rem}
+nav,.actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}nav form{margin-left:auto}
+button,.action,select,input{font:inherit;border-radius:.48rem;border:1px solid #8aa7bf}
+button,.action{min-height:2.45rem;padding:.35rem .73rem;color:#133e60;background:#f3f8fd;cursor:pointer;text-decoration:none}button:disabled,.disabled{opacity:.52;cursor:default}button:hover:not(:disabled),.action:hover{background:#e5f1fd}button:focus-visible,a:focus-visible,canvas:focus-visible{outline:2px solid #1c68bb;outline-offset:3px}
+.primary{background:#1957ad;border-color:#1957ad;color:white}.primary:hover:not(:disabled){background:#123d7c}.danger{color:#9b2528}
+.tag{color:#3c5871}.toolbar,.card{background:white;border:1px solid #b5cce1;border-radius:.72rem;padding:.85rem;margin-top:.8rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.toolbar strong{margin-right:auto}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(15rem,19rem);gap:.8rem}
+#scene{position:relative;aspect-ratio:16/10;min-height:15rem;background:#d6e6f5;border:1px solid #a9c6d8;border-radius:.72rem;overflow:hidden;margin-top:.8rem}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas[data-dragging]{cursor:grabbing}canvas[data-placing]{cursor:crosshair}
+.edit-dock{position:sticky;top:.5rem;z-index:1;display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;padding:.64rem .75rem;margin-top:.8rem;background:white;border:1px solid #b5cce1;border-radius:.72rem}
+#selected-name{min-width:9rem;flex:1;font-size:1rem}
+#object-color-tools:not([hidden]){display:flex;align-items:center;gap:.35rem;flex-wrap:wrap}
+#object-color{width:2.8rem;height:2.45rem;padding:.22rem;cursor:pointer;background:#f3f8fd}
+.move-group{display:flex;gap:.3rem;flex-wrap:wrap}
+.move-group button{min-width:2.75rem;padding:.35rem .54rem;font-weight:650}
+#move-pantry[aria-pressed=true]{background:#dcecff;border-color:#4488c8;font-weight:700}
+#catalog{max-width:100%}
+#mode{margin:.5rem .12rem;font-size:.9rem}
+.field{display:grid;gap:.25rem;margin:.55rem 0}.field input,.field select{min-width:0;width:100%;padding:.4rem .45rem;background:white;color:inherit}
+.stack{display:grid;gap:.4rem}#items{max-height:15rem;overflow:auto}.stack button{text-align:left}.stack button[aria-pressed=true]{background:#dcecff;border-color:#4488c8;font-weight:700}
+#status{padding:.55rem .72rem;min-height:2.1rem;margin:.6rem 0;color:#22496c;border-left:.25rem solid #6da6d7;background:#f6fbff}#status.error{color:#892525;border-color:#bb5555;background:#fff5f5}
+#history li,#accounts li{margin:.5rem 0}#history button,#accounts button{margin-left:.55rem}
+#panel[hidden],#account-panel[hidden],#publish[hidden]{display:none}
+@media(max-width:50rem){.grid{grid-template-columns:1fr}#scene{aspect-ratio:4/3}nav form{margin-left:0}}
+</style>
+<script defer src="/admin-navigation.js"></script>
+<script type="module" src="__LAYOUT-EDITOR_SCRIPT__"></script>
+</head>
+<body>
+<main>
+<nav aria-label="การนำทางผู้ดูแลเกม"><a class="action" href="/admin" data-admin-back>ย้อนกลับ</a><a class="action" href="/">กลับหน้าเกม</a>
+<form action="/admin/logout" method="post"><button>ออกจากระบบ</button></form></nav>
+<h1>จัดผังห้อง</h1>
+<p id="identity" class="tag"></p>
+<p id="status" role="status">กำลังโหลดผัง…</p>
+<div id="panel" hidden>
+<div class="toolbar">
+  <label>ห้อง <select id="room-select"></select></label>
+  <strong id="revision"></strong>
+  <button type="button" id="copy-layout">คัดลอกผัง</button>
+  <button type="button" id="paste-layout" disabled>วางผังในห้องนี้</button>
+  <button type="button" id="load">โหลดร่างล่าสุด</button>
+  <button type="button" id="validate">ตรวจทางเดิน</button>
+  <button type="button" id="save">บันทึกร่าง</button>
+  <button type="button" id="preview">ทดลองเดิน</button>
+  <button type="button" id="publish" class="primary" hidden>เผยแพร่ร่าง</button>
+</div>
+<div class="grid">
+  <section aria-label="ฉากสามมิติ">
+    <div class="edit-dock" aria-label="เครื่องมือจัดวัตถุ">
+      <strong id="selected-name">เลือกวัตถุในห้อง</strong>
+      <div class="move-group" aria-label="ขยับวัตถุ">
+        <button type="button" data-move="left" aria-label="ขยับซ้าย">←</button>
+        <button type="button" data-move="right" aria-label="ขยับขวา">→</button>
+        <button type="button" data-move="up" aria-label="ขยับขึ้น">↑</button>
+        <button type="button" data-move="down" aria-label="ขยับลง">↓</button>
+      </div>
+      <button type="button" id="move-pantry" aria-pressed="false" hidden>ย้าย Pantry ทั้งชุด</button>
+      <button type="button" id="test-glass-door" hidden>ทดลองเปิดประตู</button>
+      <button type="button" id="split-mockup" hidden>แยก Mockup เป็นชิ้น</button>
+      <button type="button" id="detach-rug" hidden>แยกพรมออกจากโต๊ะ</button>
+      <button type="button" id="rename-sign" hidden>แก้ข้อความป้าย</button>
+      <div id="object-color-tools" role="group" aria-label="สีวัตถุ" hidden>
+        <label for="object-color">สี</label>
+        <input id="object-color" type="color" value="#397db8">
+        <button type="button" id="apply-color">ใช้สี</button>
+        <button type="button" id="reset-color">คืนสีเดิม</button>
+      </div>
+      <button type="button" id="rotate">หมุน 90°</button>
+      <button type="button" id="remove" class="danger">ลบ</button>
+      <button type="button" id="undo">ย้อนแก้ไข</button>
+      <button type="button" id="cancel" hidden>ยกเลิกการวาง</button>
+    </div>
+    <div id="scene"></div>
+    <p id="mode" class="tag">คลิกหรือแตะวัตถุเพื่อเลือก แล้วลากเพื่อย้าย</p>
+  </section>
+  <div>
+    <section class="card"><h2>เพิ่มวัตถุ</h2>
+      <label class="field">ชนิดวัตถุ<select id="catalog"></select></label>
+      <button type="button" id="add">วางในห้อง</button>
+    </section>
+    <section class="card"><h2>วัตถุในห้อง</h2>
+      <div id="items" class="stack" aria-label="รายการวัตถุ"></div>
+    </section>
+  </div>
+</div>
+<section class="card"><h2>ประวัติการเผยแพร่</h2><ul id="history"></ul></section>
+<section class="card" id="account-panel" hidden><h2>บัญชีจัดผัง</h2>
+  <ul id="accounts"></ul>
+  <form id="account-form">
+    <label class="field">ชื่อบัญชี<input name="username" autocomplete="off" required pattern="[a-z0-9][a-z0-9_\-]{2,31}" maxlength="32"></label>
+    <label class="field">รหัสผ่านใหม่<input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="120"></label>
+    <label class="field">สิทธิ์<select name="role"><option value="editor">ผู้จัดผัง · บันทึกร่าง</option><option value="publisher">ผู้เผยแพร่ · บันทึกร่างและเผยแพร่</option></select></label>
+    <button type="submit">เพิ่มบัญชี</button>
+  </form>
+</section>
+</div>
+</main>
+</body>
+</html>

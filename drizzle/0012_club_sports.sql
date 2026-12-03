@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS office_sport (
+  sport TEXT PRIMARY KEY,
+  state TEXT NOT NULL,
+  revision INTEGER NOT NULL DEFAULT 0
+);

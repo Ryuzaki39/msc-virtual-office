@@ -1,0 +1,17 @@
+# Cloudflare Workers + D1 config for MSC Virtual Office
+# วิธีใช้ทั้งหมดอยู่ใน DEPLOY-CLOUDFLARE.md
+
+name = "msc-virtual-office"
+main = "dist/server/index.js"
+compatibility_date = "2025-09-01"
+
+# สร้างไฟล์ใน dist/ ก่อน deploy ทุกครั้ง
+[build]
+command = "npm run build"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "msc-office"
+# ใส่ค่า database_id ที่ได้จากคำสั่ง: npx wrangler d1 create msc-office
+database_id = "PUT-YOUR-DATABASE-ID-HERE"
+migrations_dir = "drizzle"
